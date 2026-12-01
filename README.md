@@ -1,19 +1,23 @@
-# EBS AI 5종 블라인드 비교판
+# AI머니 실행키트 #01 — EBS AI 5종 블라인드 비교판
 
 EBS **AI이솦**에서 무료로 쓰는 5개 모델(ChatGPT · Gemini · Claude · EXAONE · Solar)에 **같은 질문**을 넣고, **모델 이름을 가린 채** 답을 채점하는 작은 웹 도구입니다.
 설치도 가입도 결제도 필요 없습니다. 파일 하나를 열면 끝이고, 인터넷으로 아무것도 보내지 않습니다.
+
+- **바로 열기 (휴대폰·PC):** https://kabarunnie.github.io/ebs-ai5-compare/
+- 예시 화면: https://kabarunnie.github.io/ebs-ai5-compare/?demo=1 (답·점수는 지어낸 예시입니다)
+- 저장소: https://github.com/kabarunnie/ebs-ai5-compare
 
 ![화면](docs/screenshot-top.png)
 
 ## 1분 안에 쓰기
 
-1. 이 저장소에서 **Code → Download ZIP**으로 받아 압축을 풉니다.
-2. `index.html`을 더블클릭해 브라우저로 엽니다. (휴대폰은 파일 앱에서 열기)
+1. 휴대폰·PC에서는 위의 **바로 열기** 링크를 엽니다. (다운로드 필요 없음)
+2. 파일을 받아 쓰려면 **Code → Download ZIP**으로 받아 압축을 푼 뒤 `index.html`을 엽니다.
 3. **01** 무엇을 시킬지 고르고 내용을 적은 뒤 「질문 만들기 → 복사」.
 4. AI이솦 AI 실습에서 모델을 바꿔 가며 같은 질문을 붙여 넣고, 답을 **03** 칸에 붙여 넣습니다.
 5. 「이름 가리고 섞기」 → A~E로 채점 → 「이름 공개」. 결과는 Markdown으로 복사됩니다.
 
-> 처음이면 `index.html?demo=1`로 열어 예시 화면을 보세요(예시 답·점수는 지어낸 것입니다).
+> 처음이면 [예시 화면](https://kabarunnie.github.io/ebs-ai5-compare/?demo=1)을 보세요(답·점수는 지어낸 예시입니다).
 
 ## 들어 있는 것
 
