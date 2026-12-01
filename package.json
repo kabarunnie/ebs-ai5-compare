@@ -1,0 +1,8 @@
+{
+  "name": "ebs-ai5-compare",
+  "version": "1.0.0",
+  "description": "EBS AI이솦 5개 모델(ChatGPT·Gemini·Claude·EXAONE·Solar) 블라인드 비교판. 설치·네트워크 없이 동작.",
+  "license": "MIT",
+  "private": true,
+  "scripts": { "test": "node --test test/kit.test.js" }
+}

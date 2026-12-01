@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EBS AI 5종 블라인드 비교판</title>
+<style>
+  :root { --bg:#F3F1ED; --card:#FAF9F7; --ink:#1A1917; --muted:#5E5B55; --line:#CFCBC3; --rule:#E4E1DB; --sage:#3F5443; --ochre:#B8923A; --warn:#7A5C22; --bad:#7A3E4A; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 28px 20px 60px; }
+  header h1 { font-size: 30px; margin: 0 0 4px; letter-spacing:-0.5px; }
+  header p { margin: 0; color: var(--muted); }
+  .mono, code, textarea.mono, pre { font-family: "IBM Plex Mono", "D2Coding", ui-monospace, Menlo, monospace; }
+  .term { background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; margin: 20px 0; overflow: hidden; }
+  .term .bar { display:flex; gap:8px; align-items:center; padding: 10px 14px; border-bottom: 1px solid var(--rule); color: var(--muted); font-size: 13px; }
+  .term .bar i { width:10px; height:10px; border-radius:50%; border:1.5px solid var(--line); display:inline-block; }
+  .term .bar b { margin-left: 6px; color: var(--ink); font-weight: 600; }
+  .term .body { padding: 16px 18px; }
+  .step { color: var(--sage); font-weight: 700; }
+  label { font-weight: 600; display:block; margin: 8px 0 4px; }
+  select, input[type=text], input[type=number], textarea { width:100%; padding:10px 12px; border:1.5px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); font: inherit; }
+  textarea { min-height: 90px; }
+  pre { background:#fff; border:1px dashed var(--line); border-radius:8px; padding:12px; white-space:pre-wrap; margin: 10px 0; font-size: 14px; }
+  button { font: inherit; font-weight: 700; background: var(--ink); color: var(--card); border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer; margin: 6px 6px 0 0; }
+  button.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap: 12px; }
+  .chip { display:inline-block; font-size: 12px; padding: 2px 8px; border-radius: 6px; border:1.5px solid var(--line); margin-right:4px; }
+  .ok { color: var(--sage); } .warn { color: var(--warn); } .fail { color: var(--bad); }
+  table { width:100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { border-bottom: 1px solid var(--rule); padding: 8px 6px; text-align:left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 14px; }
+  .small { font-size: 13px; color: var(--muted); }
+  .ans { background:#fff; border:1px solid var(--rule); border-radius:8px; padding:12px; white-space:pre-wrap; max-height: 260px; overflow:auto; }
+  .tag { font-weight:800; font-size: 22px; }
+  footer { margin-top: 30px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>EBS AI 5종 블라인드 비교판</h1>
+  <p>AI이솦에서 쓰는 5개 모델(ChatGPT·Gemini·Claude·EXAONE·Solar)에 <b>같은 질문</b>을 넣고, <b>이름을 가린 채</b> 답을 채점합니다. 이 파일은 인터넷에 아무것도 보내지 않습니다.</p>
+</header>
+
+<section class="term" id="s1">
+  <div class="bar"><i></i><i></i><i></i><b class="mono">01 · 같은 질문 만들기</b></div>
+  <div class="body">
+    <label for="purpose">무엇을 시킬까요</label>
+    <select id="purpose"></select>
+    <label for="topic">내용 (요약할 글, 설명할 개념 등)</label>
+    <textarea id="topic" placeholder="예: 연말정산에서 신용카드 공제가 뭔지"></textarea>
+    <button id="mk">질문 만들기</button><button class="ghost" id="cp">복사</button>
+    <pre id="prompt" class="mono">아직 없음</pre>
+    <div class="small" id="pnote"></div>
+  </div>
+</section>
+
+<section class="term" id="s2">
+  <div class="bar"><i></i><i></i><i></i><b class="mono">02 · 첨부 파일 검사</b></div>
+  <div class="body">
+    <div class="grid">
+      <div><label for="fmodel">어느 모델에 넣을까요</label><select id="fmodel"></select></div>
+      <div><label for="files">파일 고르기 (내 컴퓨터 안에서만 검사)</label><input type="file" id="files" multiple></div>
+    </div>
+    <table id="ftable"><thead><tr><th>파일</th><th>크기</th><th>판정</th></tr></thead><tbody></tbody></table>
+    <div id="fnotes" class="small"></div>
+  </div>
+</section>
+
+<section class="term" id="s3">
+  <div class="bar"><i></i><i></i><i></i><b class="mono">03 · 답 붙여 넣기 → 이름 가리기 → 채점</b></div>
+  <div class="body">
+    <div class="grid" id="answers"></div>
+    <button id="blind">이름 가리고 섞기</button>
+    <div id="blindbox"></div>
+    <button id="rev" style="display:none">이름 공개</button>
+    <div id="result"></div>
+    <button class="ghost" id="md" style="display:none">결과 Markdown 복사</button>
+  </div>
+</section>
+
+<section class="term" id="s4">
+  <div class="bar"><i></i><i></i><i></i><b class="mono">04 · 오늘 사용량 메모</b></div>
+  <div class="body">
+    <p class="small">AI이솦 화면 위쪽 「오늘 사용량」(%)을 질문 전·후로 적으세요. 내 질문 길이 기준으로 오늘 몇 번 더 물을 수 있는지 어림합니다(공식 계산법이 아니라 내 기록의 평균입니다).</p>
+    <div class="grid">
+      <div><label for="ub">질문 전 %</label><input type="number" id="ub" min="0" max="100" step="0.1"></div>
+      <div><label for="ua">질문 후 %</label><input type="number" id="ua" min="0" max="100" step="0.1"></div>
+    </div>
+    <button id="uadd">기록 추가</button><button class="ghost" id="uclr">지우기</button>
+    <pre id="uout" class="mono">기록 없음</pre>
+  </div>
+</section>
+
+<footer>
+  근거: EBS AI이솦 이용 안내·FAQ (2026-12-02 07:38 KST 확인) — 하루 1인 40,000토큰·모든 모델 합산, 파일 최대 3개(이용 안내 2MB / FAQ 10MB 불일치), Solar 파일 첨부 불가, 이미지 생성은 Gemini만. 자세한 출처는 FACTS.md.<br>
+  이 도구는 EBS와 관계없는 개인 제작물입니다. MIT 라이선스 · AI머니 @aisuwang
+</footer>
+</div>
+<script src="kit.js"></script>
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const K = window.Kit;
+  let lastPrompt = '', blind = null, rows = null, ulog = [];
+  // fill selects
+  Object.entries(K.PURPOSES).forEach(([k,p]) => $('#purpose').insertAdjacentHTML('beforeend', `<option value="${k}">${p.label}</option>`));
+  K.MODELS.forEach(m => $('#fmodel').insertAdjacentHTML('beforeend', `<option value="${m.id}">${m.name} (${m.maker})</option>`));
+  K.MODELS.forEach(m => $('#answers').insertAdjacentHTML('beforeend',
+    `<div><label for="a-${m.id}">${m.name} <span class="small">${m.maker}</span></label><textarea id="a-${m.id}" placeholder="${m.name} 답을 붙여 넣기"></textarea></div>`));
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const copy = t => navigator.clipboard ? navigator.clipboard.writeText(t) : null;
+
+  $('#mk').onclick = () => {
+    try {
+      const r = K.buildPrompt($('#purpose').value, $('#topic').value);
+      lastPrompt = r.text; $('#prompt').textContent = r.text;
+      $('#pnote').textContent = (r.note ? r.note + ' ' : '') + `글자 ${r.chars}자 · 넣을 모델: ${r.targets.join(', ')}`;
+    } catch (e) { $('#pnote').textContent = '내용을 먼저 적어 주세요.'; }
+  };
+  $('#cp').onclick = () => lastPrompt && copy(lastPrompt);
+
+  function renderFiles(list) {
+    const r = K.checkFiles(list, $('#fmodel').value);
+    $('#ftable tbody').innerHTML = r.items.map(i => `<tr><td>${esc(i.name)}</td><td class="mono">${i.sizeMB}MB</td><td class="${i.status}">${esc(i.msg)}</td></tr>`).join('');
+    $('#fnotes').innerHTML = (r.ok ? '<span class="ok">✓ 이대로 첨부해도 됩니다.</span> ' : '<span class="fail">✕ 고칠 것이 있습니다.</span> ') + r.notes.map(esc).join(' ');
+    return r;
+  }
+  const fileList = () => Array.from($('#files').files).map(f => ({ name: f.name, size: f.size }));
+  $('#files').onchange = () => renderFiles(fileList());
+  $('#fmodel').onchange = () => $('#files').files.length && renderFiles(fileList());
+
+  $('#blind').onclick = () => {
+    const ans = {}; K.MODELS.forEach(m => ans[m.id] = $('#a-' + m.id).value);
+    try { blind = K.makeBlind(ans); } catch (e) { $('#blindbox').innerHTML = '<p class="fail">답을 2개 이상 붙여 넣어 주세요.</p>'; return; }
+    $('#blindbox').innerHTML = blind.map(b => `<div style="margin-top:14px"><span class="tag mono">${b.label}</span>
+      <div class="ans">${esc(b.text)}</div>
+      ${K.CRITERIA.map((c,ci) => `<label class="small" style="display:inline-block;margin-right:10px">${c} <select data-l="${b.label}" data-i="${ci}">${[1,2,3,4,5].map(v=>`<option ${v===3?'selected':''}>${v}</option>`).join('')}</select></label>`).join('')}
+    </div>`).join('');
+    $('#rev').style.display = 'inline-block'; $('#result').innerHTML=''; $('#md').style.display='none';
+  };
+  $('#rev').onclick = () => {
+    const sc = {}; document.querySelectorAll('#blindbox select').forEach(s => { (sc[s.dataset.l] = sc[s.dataset.l] || [])[+s.dataset.i] = +s.value; });
+    rows = K.reveal(blind, sc);
+    $('#result').innerHTML = `<table><thead><tr><th>순위</th><th>가린 이름</th><th>모델</th>${K.CRITERIA.map(c=>`<th>${c}</th>`).join('')}<th>합계</th></tr></thead><tbody>` +
+      rows.map(r => `<tr><td>${r.rank}</td><td class="mono">${r.label}</td><td><b>${r.model}</b> <span class="small">${r.maker}</span></td>${r.scores.map(v=>`<td>${v}</td>`).join('')}<td><b>${r.total}</b></td></tr>`).join('') + '</tbody></table>';
+    $('#md').style.display = 'inline-block';
+  };
+  $('#md').onclick = () => rows && copy(K.toMarkdown(lastPrompt || '(질문 없음)', rows, new Date().toISOString().slice(0,10)));
+
+  function renderUsage() {
+    const u = K.usage(ulog);
+    $('#uout').textContent = ulog.length ? ulog.map((x,i)=>`#${i+1}  ${x.before}% → ${x.after}%`).join('\n') +
+      (u.perQuestion != null ? `\n\n질문 1번에 평균 ${u.perQuestion}% (≈ ${u.tokensPerQuestion}토큰, 40,000 기준 환산)\n지금 ${u.used}% 사용 → 비슷한 질문 약 ${u.left ?? '∞'}번 더` : '') : '기록 없음';
+  }
+  $('#uadd').onclick = () => { const b = parseFloat($('#ub').value), a = parseFloat($('#ua').value); if (isNaN(a)||isNaN(b)) return; ulog.push({before:b, after:a}); $('#ub').value = a; $('#ua').value=''; renderUsage(); };
+  $('#uclr').onclick = () => { ulog = []; renderUsage(); };
+
+  // ?demo=1 : 스크린샷·자동 점검용 예시 채우기 (가짜 답변임을 표시)
+  if (/[?&]demo=1/.test(location.search)) {
+    const warnHtml = '<p style="border:1.5px solid #7A3E4A;color:#7A3E4A;border-radius:8px;padding:8px 12px;font-weight:700">예시 화면입니다 — 답과 점수는 지어낸 예시이고, 실제 모델 비교 결과가 아닙니다.</p>';
+    document.querySelector('header').insertAdjacentHTML('beforeend', warnHtml);
+    $('#result').insertAdjacentHTML('beforebegin', warnHtml.replace('예시 화면입니다', '아래 순위는 예시'));
+    $('#purpose').value = 'explain'; $('#topic').value = '토큰이 뭔지';
+    $('#mk').click();
+    const demo = { chatgpt:'(예시 답) 토큰은 AI가 글을 잘게 나눠 세는 단위…', gemini:'(예시 답) 글 조각 단위…', claude:'(예시 답) 단어보다 작은 조각…', exaone:'(예시 답) 처리 단위…', solar:'(예시 답) 텍스트 단위…' };
+    Object.entries(demo).forEach(([k,v]) => $('#a-'+k).value = v);
+    blind = K.makeBlind(demo, 7);
+    $('#blind').onclick(); // re-shuffle with time seed is fine for demo; show
+    renderFiles([{name:'캡처.png', size: 850*1024}, {name:'자료.pdf', size: 4.2*1024*1024}, {name:'메모.hwp', size: 120*1024}]);
+    ulog = [{before:0, after:3.5}, {before:3.5, after:6.5}]; renderUsage();
+    const demoScores = [[5,4,5],[4,5,4],[4,4,3],[3,4,3],[3,3,3]];
+    document.querySelectorAll('#blindbox select').forEach(s => { const li = s.dataset.l.charCodeAt(0) - 65; s.value = String(demoScores[li][+s.dataset.i]); });
+    $('#rev').onclick();
+    document.body.setAttribute('data-demo', 'ready');
+  }
+})();
+</script>
+</body>
+</html>
