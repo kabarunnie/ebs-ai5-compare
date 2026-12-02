@@ -151,5 +151,25 @@
     return head + tbl.join('\n') + '\n\n점수는 내가 매긴 주관 점수입니다. 모델 버전은 공식 페이지에 나와 있지 않습니다.\n';
   }
 
-  return { MODELS, LIMITS, PURPOSES, CRITERIA, buildPrompt, checkFiles, makeBlind, reveal, usage, toMarkdown, ext };
+  // 복사 결과를 항상 사람이 읽는 문장으로 돌려줌. clipboard: navigator.clipboard 모양의 객체(없을 수 있음),
+  // fallback: 글을 선택해 execCommand('copy')를 시도하는 함수(성공하면 true). 둘 다 안 되면 직접 복사 안내.
+  const COPY_MSG = {
+    ok: '복사됐어요. AI이솦 입력 칸에 붙여 넣으세요.',
+    empty: '먼저 「질문 만들기」를 눌러 주세요.',
+    manual: '이 브라우저는 자동 복사가 안 돼요. 위 글을 길게 눌러 직접 복사하세요.',
+  };
+  async function copyText(text, clipboard, fallback) {
+    if (!text || !String(text).trim()) return { ok: false, reason: 'empty', msg: COPY_MSG.empty };
+    if (clipboard && typeof clipboard.writeText === 'function') {
+      try {
+        // 권한 창이 안 닫히거나 응답이 없으면 1.5초 뒤 실패로 보고 선택 복사·직접 복사 안내로 넘어감
+        await Promise.race([clipboard.writeText(text), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 1500))]);
+        return { ok: true, reason: 'clipboard', msg: COPY_MSG.ok };
+      } catch (e) { /* 권한 거부·시간 초과 → 아래로 */ }
+    }
+    try { if (fallback && fallback() === true) return { ok: true, reason: 'fallback', msg: COPY_MSG.ok }; } catch (e) { /* 무시 */ }
+    return { ok: false, reason: 'manual', msg: COPY_MSG.manual };
+  }
+
+  return { MODELS, LIMITS, PURPOSES, CRITERIA, buildPrompt, checkFiles, makeBlind, reveal, usage, toMarkdown, ext, copyText, COPY_MSG };
 });

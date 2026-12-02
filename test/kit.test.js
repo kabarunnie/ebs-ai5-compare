@@ -65,3 +65,35 @@ test('사용량 메모: 내 기록 평균으로 남은 횟수 어림', () => {
   assert.strictEqual(K.usage([]).left, null);
   assert.strictEqual(K.usage([{ before: 5, after: 2 }]).perQuestion, null);
 });
+
+test('복사: 성공·빈 글·clipboard 없음·권한 거부·선택 복사 대체가 모두 안내 문장을 돌려준다', async () => {
+  let got = null;
+  const okClip = { writeText: async s => { got = s; } };
+  const r1 = await K.copyText('질문', okClip);
+  assert.deepStrictEqual([r1.ok, r1.reason, got], [true, 'clipboard', '질문']);
+  assert.match(r1.msg, /복사됐어요/);
+
+  const r2 = await K.copyText('', okClip);
+  assert.deepStrictEqual([r2.ok, r2.reason], [false, 'empty']);
+  assert.match(r2.msg, /질문 만들기/);
+
+  const r3 = await K.copyText('질문', undefined);
+  assert.deepStrictEqual([r3.ok, r3.reason], [false, 'manual']);
+  assert.match(r3.msg, /길게 눌러 직접 복사/);
+
+  const denied = { writeText: async () => { throw new Error('NotAllowedError'); } };
+  const r4 = await K.copyText('질문', denied);
+  assert.strictEqual(r4.reason, 'manual');
+  const r5 = await K.copyText('질문', denied, () => true);
+  assert.deepStrictEqual([r5.ok, r5.reason], [true, 'fallback']);
+  const r6 = await K.copyText('질문', undefined, () => { throw new Error('x'); });
+  assert.strictEqual(r6.reason, 'manual');
+});
+
+test('복사: clipboard가 응답 없이 멈춰도 안내가 나온다(1.5초 뒤)', async () => {
+  const hang = { writeText: () => new Promise(() => {}) };
+  const t0 = Date.now();
+  const r = await K.copyText('질문', hang);
+  assert.strictEqual(r.reason, 'manual');
+  assert.ok(Date.now() - t0 < 3000);
+});

@@ -26,7 +26,7 @@
   button.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); }
   .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap: 12px; }
   .chip { display:inline-block; font-size: 12px; padding: 2px 8px; border-radius: 6px; border:1.5px solid var(--line); margin-right:4px; }
-  .ok { color: var(--sage); } .warn { color: var(--warn); } .fail { color: var(--bad); }
+  .ok, .small.ok { color: var(--sage); } .warn { color: var(--warn); } .fail, .small.fail { color: var(--bad); }
   table { width:100%; border-collapse: collapse; margin-top: 8px; }
   th, td { border-bottom: 1px solid var(--rule); padding: 8px 6px; text-align:left; vertical-align: top; }
   th { color: var(--muted); font-weight: 600; font-size: 14px; }
@@ -52,6 +52,7 @@
     <label for="topic">내용 (요약할 글, 설명할 개념 등)</label>
     <textarea id="topic" placeholder="예: 연말정산에서 신용카드 공제가 뭔지"></textarea>
     <button id="mk">질문 만들기</button><button class="ghost" id="cp">복사</button>
+    <div class="small" id="cpmsg" role="status" aria-live="polite"></div>
     <pre id="prompt" class="mono">아직 없음</pre>
     <div class="small" id="pnote"></div>
   </div>
@@ -78,6 +79,8 @@
     <button id="rev" style="display:none">이름 공개</button>
     <div id="result"></div>
     <button class="ghost" id="md" style="display:none">결과 Markdown 복사</button>
+    <div class="small" id="mdmsg" role="status" aria-live="polite"></div>
+    <pre id="mdtext" class="mono" style="display:none"></pre>
   </div>
 </section>
 
@@ -111,7 +114,20 @@
   K.MODELS.forEach(m => $('#answers').insertAdjacentHTML('beforeend',
     `<div><label for="a-${m.id}">${m.name} <span class="small">${m.maker}</span></label><textarea id="a-${m.id}" placeholder="${m.name} 답을 붙여 넣기"></textarea></div>`));
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const copy = t => navigator.clipboard ? navigator.clipboard.writeText(t) : null;
+  // 복사: 성공·실패 모두 화면에 안내. 실패하면 글을 선택해 두어 길게 눌러 복사할 수 있게 함.
+  function selectNode(node) {
+    const r = document.createRange(); r.selectNodeContents(node);
+    const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+  async function doCopy(text, node, msgEl) {
+    if (node) { node.style.display = ''; }
+    const res = await K.copyText(text, navigator.clipboard, () => {
+      if (!node) return false; selectNode(node); return document.execCommand && document.execCommand('copy');
+    });
+    if (!res.ok && node && res.reason === 'manual') selectNode(node);
+    msgEl.textContent = res.msg; msgEl.className = 'small ' + (res.ok ? 'ok' : 'fail');
+    return res;
+  }
 
   $('#mk').onclick = () => {
     try {
@@ -120,7 +136,7 @@
       $('#pnote').textContent = (r.note ? r.note + ' ' : '') + `글자 ${r.chars}자 · 넣을 모델: ${r.targets.join(', ')}`;
     } catch (e) { $('#pnote').textContent = '내용을 먼저 적어 주세요.'; }
   };
-  $('#cp').onclick = () => lastPrompt && copy(lastPrompt);
+  $('#cp').onclick = () => doCopy(lastPrompt, $('#prompt'), $('#cpmsg'));
 
   function renderFiles(list) {
     const r = K.checkFiles(list, $('#fmodel').value);
@@ -148,7 +164,12 @@
       rows.map(r => `<tr><td>${r.rank}</td><td class="mono">${r.label}</td><td><b>${r.model}</b> <span class="small">${r.maker}</span></td>${r.scores.map(v=>`<td>${v}</td>`).join('')}<td><b>${r.total}</b></td></tr>`).join('') + '</tbody></table>';
     $('#md').style.display = 'inline-block';
   };
-  $('#md').onclick = () => rows && copy(K.toMarkdown(lastPrompt || '(질문 없음)', rows, new Date().toISOString().slice(0,10)));
+  $('#md').onclick = () => {
+    if (!rows) { $('#mdmsg').textContent = '먼저 「이름 공개」를 눌러 주세요.'; $('#mdmsg').className = 'small fail'; return; }
+    const md = K.toMarkdown(lastPrompt || '(질문 없음)', rows, new Date().toISOString().slice(0,10));
+    $('#mdtext').textContent = md;
+    doCopy(md, $('#mdtext'), $('#mdmsg')).then(r => { if (r.ok) $('#mdtext').style.display = 'none'; });
+  };
 
   function renderUsage() {
     const u = K.usage(ulog);
